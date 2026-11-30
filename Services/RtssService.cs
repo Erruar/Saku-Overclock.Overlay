@@ -274,8 +274,54 @@ public partial class RtssService(IRtssSettingsService settings, ICpuGateService 
             "$gfx_temp$" => WriteFormattedDouble(sensorsInformation.ApuTempValue, output),
             "$average_cpu_clock$" => WriteFormattedDouble(sensorsInformation.CpuFrequency, output),
             "$average_cpu_voltage$" => WriteFormattedDouble(sensorsInformation.CpuVoltage, output),
+            _ => placeholder.StartsWith("$adaptive_")
+                ? WriteAdaptivePlaceholder(placeholder, output, sensorsInformation.Adaptive)
+                : 0
+        };
+    }
+
+    /// <summary>
+    ///     Adaptive features metrics. Inactive feature or unknown value is written as "-"
+    ///     (an empty replacement would leave the raw placeholder in the overlay)
+    /// </summary>
+    private static int WriteAdaptivePlaceholder(ReadOnlySpan<char> placeholder, Span<char> output,
+        AdaptiveMetrics? adaptive)
+    {
+        var power = adaptive is { PowerActive: true } ? adaptive : null;
+        var temperature = adaptive is { TemperatureActive: true } ? adaptive : null;
+        var turbo = adaptive is { TurboActive: true } ? adaptive : null;
+
+        return placeholder switch
+        {
+            "$adaptive_power_state$" => WriteText(power?.PowerState, output),
+            "$adaptive_power_reason$" => WriteText(power?.PowerReason, output),
+            "$adaptive_power_throttle$" => WriteText(power?.PowerThrottle, output),
+            "$adaptive_power_limit$" => WriteValue(power?.PowerLimitFast, output, "0"),
+            "$adaptive_power_target$" => WriteValue(power?.PowerTarget, output, "0.#"),
+            "$adaptive_power_ceiling$" => WriteValue(power?.PowerCeiling, output, "0"),
+            "$adaptive_sweet_spot$" => WriteValue(power?.SweetSpot, output, "0.#"),
+            "$adaptive_boost_left$" => WriteValue(power?.BoostLeft, output, "0"),
+            "$adaptive_sustainable_power$" => WriteValue(power?.SustainablePower, output, "0"),
+            "$adaptive_burst_power$" => WriteValue(power?.BurstPower, output, "0"),
+            "$adaptive_thermal_resistance$" => WriteValue(power?.ThermalResistance, output, "0.00"),
+            "$adaptive_thermal_tau$" => WriteValue(power?.ThermalTimeConstant, output, "0"),
+            "$adaptive_temp_state$" => WriteText(temperature?.TemperatureState, output),
+            "$adaptive_temp_reason$" => WriteText(temperature?.TemperatureReason, output),
+            "$adaptive_temp_limit$" => WriteValue(temperature?.TemperatureLimit, output, "0"),
+            "$adaptive_temp_load$" => WriteValue(temperature?.TemperatureIntensity * 100, output, "0"),
+            "$adaptive_turbo_slow$" => WriteValue(turbo?.TurboSlowTime, output, "0"),
+            "$adaptive_turbo_fast$" => WriteValue(turbo?.TurboFastTime, output, "0"),
+            "$adaptive_turbo_stage$" => WriteText(turbo?.TurboStage, output),
             _ => 0
         };
+
+        static int WriteText(string? text, Span<char> output) =>
+            WriteToSpan(string.IsNullOrEmpty(text) ? "-" : text, output);
+
+        static int WriteValue(double? value, Span<char> output, string format) =>
+            value is { } v && double.IsFinite(v) && v.TryFormat(output, out var written, format)
+                ? written
+                : WriteToSpan("-", output);
     }
 
     private static int WriteToSpan(string text, Span<char> output)
