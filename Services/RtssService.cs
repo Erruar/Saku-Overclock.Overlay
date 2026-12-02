@@ -290,6 +290,7 @@ public partial class RtssService(IRtssSettingsService settings, ICpuGateService 
         var power = adaptive is { PowerActive: true } ? adaptive : null;
         var temperature = adaptive is { TemperatureActive: true } ? adaptive : null;
         var turbo = adaptive is { TurboActive: true } ? adaptive : null;
+        var undervolt = adaptive is { UndervoltActive: true } ? adaptive : null;
 
         return placeholder switch
         {
@@ -312,11 +313,26 @@ public partial class RtssService(IRtssSettingsService settings, ICpuGateService 
             "$adaptive_turbo_slow$" => WriteValue(turbo?.TurboSlowTime, output, "0"),
             "$adaptive_turbo_fast$" => WriteValue(turbo?.TurboFastTime, output, "0"),
             "$adaptive_turbo_stage$" => WriteText(turbo?.TurboStage, output),
+            "$adaptive_uv_stage$" => WriteText(undervolt?.UndervoltStage, output),
+            "$adaptive_uv_phase$" => WriteText(undervolt?.UndervoltPhase, output),
+            "$adaptive_uv_mode$" => WriteText(undervolt?.UndervoltMode, output),
+            "$adaptive_uv_status$" => WriteText(undervolt?.UndervoltStatus, output),
+            "$adaptive_uv_min$" => WriteInt(undervolt?.UndervoltAppliedMin, output),
+            "$adaptive_uv_max$" => WriteInt(undervolt?.UndervoltAppliedMax, output),
+            "$adaptive_uv_avg$" => WriteValue(undervolt is null ? null : undervolt.UndervoltAppliedAvg, output, "0.#"),
+            "$adaptive_uv_tested$" => WriteInt(
+                undervolt is { UndervoltStage: "Confirming" } ? undervolt.UndervoltTestedLevel : null, output),
+            "$adaptive_uv_cores$" => WriteText(undervolt?.UndervoltSlotsText, output),
+            "$adaptive_uv_failures$" => WriteInt(undervolt?.UndervoltFailures, output),
+            "$adaptive_uv_whea$" => WriteInt(undervolt?.UndervoltWheaErrors, output),
             _ => 0
         };
 
         static int WriteText(string? text, Span<char> output) =>
             WriteToSpan(string.IsNullOrEmpty(text) ? "-" : text, output);
+
+        static int WriteInt(int? value, Span<char> output) =>
+            WriteToSpan(value?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-", output);
 
         static int WriteValue(double? value, Span<char> output, string format) =>
             value is { } v && double.IsFinite(v) && v.TryFormat(output, out var written, format)
