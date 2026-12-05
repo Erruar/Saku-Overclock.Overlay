@@ -360,9 +360,8 @@ public partial class RtssService(IRtssSettingsService settings, ICpuGateService 
 
         var written = 0;
         
-        // Hardcoded premade preset names
-        if (_appliedPreset == "Preset_SmartPreset") _appliedPreset = "Smart mode";
-        if (_appliedPreset == "Preset_PowerfulPreset") _appliedPreset = "Powerful";
+        // Premade preset names are localization keys, transliterated below for the RTSS font
+        if (_appliedPreset.Contains("Preset_")) _appliedPreset = _appliedPreset.GetLocalized();
         foreach (var c in _appliedPreset)
         {
             var transliterated = GetTransliteration(c);

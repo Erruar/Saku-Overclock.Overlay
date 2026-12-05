@@ -5,6 +5,7 @@ using Saku_Overclock.Overlay.Helpers;
 using Saku_Overclock.Overlay.Services.Ipc;
 using Saku_Overclock.Shared;
 using Saku_Overclock.Shared.Contracts;
+using Saku_Overclock.Shared.Models;
 
 namespace Saku_Overclock.Overlay.Services;
 
@@ -49,7 +50,8 @@ public sealed class AppActivationWorker(
         sensors.Updated += rtss.UpdateRtss;
 
         // 4. Hotkeys
-        hotkeys.NextPresetPressed += () => _ = SwitchNextPresetAsync();
+        hotkeys.NextCustomPresetPressed += () => _ = SwitchNextPresetAsync(PresetCycleScope.Custom);
+        hotkeys.NextPremadePresetPressed += () => _ = SwitchNextPresetAsync(PresetCycleScope.Premade);
         hotkeys.ToggleRtssPressed += ToggleRtss;
 
         // 5. Lifecycle and IPC
@@ -129,11 +131,11 @@ public sealed class AppActivationWorker(
         balloon.Dismiss();
     }
 
-    private async Task SwitchNextPresetAsync()
+    private async Task SwitchNextPresetAsync(PresetCycleScope scope)
     {
         try
         {
-            var preset = await applyer.SwitchNextPreset();
+            var preset = await applyer.SwitchNextPreset(scope);
             if (preset is { } p)
             {
                 var presetName = p.PresetName.Contains("Preset_") ? p.PresetName.GetLocalized() : p.PresetName;

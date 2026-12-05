@@ -9,13 +9,14 @@ public sealed class KeyboardHotkeysService(IUiThread ui, ILogger<KeyboardHotkeys
 {
     private bool _enabled;
 
-    private const int HkCustom = 1;
-    private const int HkPremade = 2;
-    private const int HkRtss = 3;
+    private const int HkCustom = 1;  // Ctrl+Alt+W - user presets
+    private const int HkPremade = 2; // Ctrl+Alt+P - template presets
+    private const int HkRtss = 3;    // Ctrl+Alt+R - RTSS overlay
 
     private enum VirtualKey : uint { W = 0x57, P = 0x50, R = 0x52 }
 
-    public event Action? NextPresetPressed;
+    public event Action? NextCustomPresetPressed;
+    public event Action? NextPremadePresetPressed;
     public event Action? ToggleRtssPressed;
 
     public void Enable()
@@ -59,9 +60,9 @@ public sealed class KeyboardHotkeysService(IUiThread ui, ILogger<KeyboardHotkeys
         {
             switch ((int)wParam)
             {
-                case HkPremade:
-                case HkCustom: NextPresetPressed?.Invoke(); break;
-                case HkRtss:   ToggleRtssPressed?.Invoke(); break;
+                case HkCustom:  NextCustomPresetPressed?.Invoke(); break;
+                case HkPremade: NextPremadePresetPressed?.Invoke(); break;
+                case HkRtss:    ToggleRtssPressed?.Invoke(); break;
             }
         }
         catch (Exception ex)

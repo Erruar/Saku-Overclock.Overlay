@@ -16,6 +16,7 @@ internal sealed unsafe class ToastWindow(ILogger logger) : NativeWindow(logger)
     // Size in dp (if 100% scale equals to pixels)
     private const float WidthDp = 360, HeightDp = 76, RadiusDp = 16;
     private const float PadDp = 14, IconDp = 44, GapDp = 12;
+    private const float GlyphNudgeDp = 1; // Segoe glyph sits high and left inside the accent circle
     private const float BottomMarginDp = 32, SlideDp = 18;
 
     private enum Phase { Hidden, In, Hold, Out }
@@ -259,7 +260,8 @@ internal sealed unsafe class ToastWindow(ILogger logger) : NativeWindow(logger)
         Gdip.GdipSetStringFormatLineAlign(format, Gdip.AlignCenter);
         Gdip.GdipCreateSolidFill(SystemTheme.ContrastOn(accent), out var glyphBrush);
 
-        var rect = new RectF(left, top, d, d);
+        // Nudge the glyph right and down, so it sits in the optical center of the accent circle
+        var rect = new RectF(left + GlyphNudgeDp * scale, top + GlyphNudgeDp * scale, d, d);
         Gdip.GdipDrawString(g, glyph, -1, font, in rect, format, glyphBrush);
 
         Gdip.GdipDeleteBrush(glyphBrush);
