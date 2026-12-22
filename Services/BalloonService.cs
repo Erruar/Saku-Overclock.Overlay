@@ -19,6 +19,8 @@ internal sealed unsafe partial class BalloonService(IUiThread ui, ILogger<Balloo
     private const uint ImageIcon = 1, LrLoadFromFile = 0x10;
     private const int SmCxSmIcon = 49, SmCySmIcon = 50;
     private const string IconRelativePath = "Assets\\WindowIcon.ico";
+    private const nuint TimerId = 0x5342;
+    private const uint DismissTimeoutMs = 60000; // Auto-dismiss when the user did not click within 1 minute
 
     private static readonly uint WmTaskbarCreated = Win32.RegisterWindowMessage("TaskbarCreated");
 
@@ -50,10 +52,15 @@ internal sealed unsafe partial class BalloonService(IUiThread ui, ILogger<Balloo
         }
 
         if (!_added) Add(true);
+
+        // Auto-dismiss if the user did not click within the timeout
+        Win32.SetTimer(ui.Handle, TimerId, DismissTimeoutMs, 0);
     }
 
     public void Dismiss()
     {
+        Win32.KillTimer(ui.Handle, TimerId);
+
         if (_added)
         {
             var data = Build(false);
@@ -118,6 +125,11 @@ internal sealed unsafe partial class BalloonService(IUiThread ui, ILogger<Balloo
             {
                 logger.LogError(ex, "Notification click handler failed");
             }
+        }
+        else if (msg == Win32.WmTimer && wParam == TimerId)
+        {
+            // Timeout reached without a click: drop the notification, the user applies settings later
+            Dismiss();
         }
         else if (msg == WmTaskbarCreated && _onClick != null)
         {
